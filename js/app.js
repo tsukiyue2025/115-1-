@@ -73,8 +73,9 @@
         var card = el("div", "linkcard");
         card.appendChild(el("div", "thumb"));
         var lt = el("div", "lt");
+        lt.appendChild(document.createTextNode("外流｜"));
         lt.appendChild(el("span", "blur"));
-        lt.appendChild(document.createTextNode("的影片"));
+        lt.appendChild(document.createTextNode("的私密影片"));
         card.appendChild(lt);
         parent.appendChild(card);
       } else if (b.note) {
@@ -109,8 +110,9 @@
       if (peek.phase === 1 || peek.phase === 3) peek.count += rand(0, 5);
       sheetTitle.textContent = peek.phase === 3 ? "另一個影音平台" : "原本的貼文";
       var t = el("p", "lt");
+      t.appendChild(document.createTextNode("外流｜"));
       t.appendChild(el("span", "blur"));
-      t.appendChild(document.createTextNode("的影片"));
+      t.appendChild(document.createTextNode("的私密影片"));
       sheetBody.appendChild(t);
       sheetBody.appendChild(el("p", "count", "留言 " + peek.count + " 則"));
       var pool = S.peekComments.slice();
@@ -209,6 +211,7 @@
       setChapter(i === 0 ? null : "end");
       if (i === 0) s.appendChild(el("p", "lead", S.checkin.firstLead));
       s.appendChild(el("h2", null, S.checkin.prompt));
+      s.appendChild(el("p", "note", S.checkin.anchor));
       var val = el("div", "ckval", "—");
       s.appendChild(val);
       var go;

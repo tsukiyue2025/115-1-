@@ -59,7 +59,10 @@ a { color: var(--accent); }
   border: 1px solid var(--line); border-radius: 999px;
   background: var(--surface); font-size: 15px;
 }
-.pill.exit { color: var(--muted); }
+.pill.exit {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 6;
+  color: var(--muted); box-shadow: 0 2px 12px rgba(0, 0, 0, .12);
+}
 .dot {
   position: absolute; top: 4px; right: 6px;
   width: 9px; height: 9px; border-radius: 50%; background: var(--da);
