@@ -1,7 +1,7 @@
 // 活動設定：部署後通常只需要改這個檔案。
 window.APP_CONFIG = {
   // Apps Script 網頁應用程式的網址（以 /exec 結尾）。留空時，全班統計不啟用，其他功能照常運作。
-  ENDPOINT: "",
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbwrbq3LXZKo36lpg5CtSB5FzuKBoeVu6DGRqjbe3yfJtvXCM--mbtVa3h-RUiT5jsTBqQ/exec",
 
   // B 評分（玩家對故事中「你」的三題評分）是否一起匿名記錄，用於結尾的全班疊圖。
   RECORD_RATINGS: true,
