@@ -61,4 +61,4 @@
 - [ ] 決定正念素材（`js/config.js` 的 `MINDFULNESS_AUDIO` 或 `MINDFULNESS_YOUTUBE_ID`；使用前確認授權）
 - [ ] 手機與電腦各試玩一次，總長約 13–15 分鐘
 
-改劇情文字時：在 `js/scenes.js` 搜尋要改的句子直接改，存檔後重新整理網頁即可看到。改選項文字時，`js/scenes.js`（手機裡的按鈕）與 `js/story.js` 的 `dilemmas`（結尾統計的名稱）兩處要一起改。
+改劇情文字時：在 `js/scenes.js` 搜尋要改的句子直接改。改完任何 `js/` 或 `css/` 檔案後，把 `index.html` 裡所有 `?v=2` 改成下一個數字（例如 `?v=3`），玩家的瀏覽器才不會沿用舊檔案。改選項文字時，`js/scenes.js`（手機裡的按鈕）與 `js/story.js` 的 `dilemmas`（結尾統計的名稱）兩處要一起改。
