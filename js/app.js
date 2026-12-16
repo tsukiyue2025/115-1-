@@ -5,12 +5,9 @@
   var S = window.STORY;
   var main = document.getElementById("main");
   var chapterEl = document.getElementById("chapter");
-  var peekBtn = document.getElementById("peek");
-  var peekDot = peekBtn.querySelector(".dot");
+  var stripEl = document.getElementById("strip-chapter");
   var exitBtn = document.getElementById("exit");
-  var sheet = document.getElementById("sheet");
-  var sheetTitle = document.getElementById("sheet-title");
-  var sheetBody = document.getElementById("sheet-body");
+  var P = window.Phone;
 
   var params = new URLSearchParams(location.search);
   var TEST = params.get("test") === "1";
@@ -25,7 +22,6 @@
     checkins: [null, null, null],
     submitPromise: null
   };
-  var peek = { phase: 0, count: 43, opened: 0 };
   var cleanup = null;
 
   /* ---------- 小工具 ---------- */
@@ -51,87 +47,20 @@
     return s;
   }
   function setChapter(key) {
-    chapterEl.textContent = key ? (S.chapters[key] || "") : S.title;
+    var t = key ? (S.chapters[key] || "") : S.title;
+    chapterEl.textContent = t;
+    stripEl.textContent = t;
   }
   function actions(parent) {
     var a = el("div", "actions");
     parent.appendChild(a);
     return a;
   }
-  function renderBlocks(parent, blocks) {
-    (blocks || []).forEach(function (b) {
-      if (typeof b === "string") {
-        if (b) parent.appendChild(el("p", null, b));
-        return;
-      }
-      if (b.msg) {
-        var m = el("div", "msg" + (b.me ? " me" : ""));
-        if (b.from && !b.me) m.appendChild(el("span", "from", b.from));
-        m.appendChild(el("span", "bubble", b.msg));
-        parent.appendChild(m);
-      } else if (b.link) {
-        var card = el("div", "linkcard");
-        card.appendChild(el("div", "thumb"));
-        var lt = el("div", "lt");
-        lt.appendChild(document.createTextNode("外流｜"));
-        lt.appendChild(el("span", "blur"));
-        lt.appendChild(document.createTextNode("的私密影片"));
-        card.appendChild(lt);
-        parent.appendChild(card);
-      } else if (b.note) {
-        parent.appendChild(el("p", "note", b.note));
-      }
-    });
-  }
   function next() {
     state.step += 1;
-    // 新的留言在換畫面時悄悄增加
-    if (peek.phase === 1 || peek.phase === 3) {
-      peek.count += rand(1, 4);
-      peekDot.hidden = false;
-    }
     render();
   }
   function render() { FLOW[state.step](); }
-
-  /* ---------- 「看一下」 ---------- */
-  function updatePeek() {
-    peekBtn.hidden = !(peek.phase >= 1 && peek.phase <= 3);
-  }
-  function openPeek() {
-    peek.opened += 1;
-    peekDot.hidden = true;
-    sheetBody.innerHTML = "";
-    if (peek.phase === 2 && state.c.c4 === "B") {
-      sheetTitle.textContent = "原本的貼文";
-      sheetBody.appendChild(el("p", "count", "此內容已移除"));
-      sheetBody.appendChild(el("p", "note", "可是你還是忍不住點開來看。"));
-    } else {
-      if (peek.phase === 1 || peek.phase === 3) peek.count += rand(0, 5);
-      sheetTitle.textContent = peek.phase === 3 ? "另一個影音平台" : "原本的貼文";
-      var t = el("p", "lt");
-      t.appendChild(document.createTextNode("外流｜"));
-      t.appendChild(el("span", "blur"));
-      t.appendChild(document.createTextNode("的私密影片"));
-      sheetBody.appendChild(t);
-      sheetBody.appendChild(el("p", "count", "留言 " + peek.count + " 則"));
-      var pool = S.peekComments.slice();
-      for (var i = 0; i < 2; i++) {
-        var c = pool.splice(rand(0, pool.length - 1), 1)[0];
-        var row = el("div", "comment");
-        row.appendChild(el("span", null, rand(1, 59) + " 分鐘前"));
-        row.appendChild(document.createTextNode(c));
-        sheetBody.appendChild(row);
-      }
-    }
-    sheet.hidden = false;
-    document.getElementById("sheet-close").focus();
-  }
-  function closePeek() { sheet.hidden = true; peekBtn.focus(); }
-  peekBtn.addEventListener("click", openPeek);
-  document.getElementById("sheet-close").addEventListener("click", closePeek);
-  sheet.addEventListener("click", function (e) { if (e.target === sheet) closePeek(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closePeek(); });
 
   /* ---------- 求助資源 ---------- */
   function resourcesBlock(parent) {
@@ -155,7 +84,7 @@
 
   /* ---------- 離開 ---------- */
   exitBtn.addEventListener("click", function () {
-    sheet.hidden = true;
+    P.stop();
     var s = newScreen();
     setChapter(null);
     s.appendChild(el("h2", null, "你離開了活動"));
@@ -196,7 +125,7 @@
   function intro() {
     var s = newScreen();
     setChapter(null);
-    s.appendChild(el("p", "kicker", "內容警示｜約 10 分鐘"));
+    s.appendChild(el("p", "kicker", S.kicker));
     s.appendChild(el("h1", null, S.title));
     S.intro.forEach(function (t, i) { s.appendChild(el("p", i === 0 ? "lead" : null, t)); });
     if (TEST) s.appendChild(el("p", "note", "測試模式：這次的資料會標記為測試，不計入全班統計。"));
@@ -275,53 +204,27 @@
     var s = newScreen();
     setChapter(null);
     S.prelude.forEach(function (t) { s.appendChild(el("p", "lead", t)); });
-    actions(s).appendChild(btn("繼續", "", next));
+    actions(s).appendChild(btn(S.preludeButton, "", next));
   }
 
-  function scene(key, chapter, onEnter, extra) {
+  // 手機畫面中的一章：跑完劇情後回到一般畫面
+  var snapshots = {};
+  function phase(key) {
     return function () {
-      var s = newScreen();
-      setChapter(chapter);
-      if (onEnter) onEnter();
-      updatePeek();
-      renderBlocks(s, S.scenes[key](state));
-      if (extra && extra(s)) return;
-      actions(s).appendChild(btn("繼續", "", next));
-    };
-  }
-
-  function dilemma(key) {
-    return function () {
-      var d = S.dilemmas[key];
-      var s = newScreen();
-      setChapter(d.chapter);
-      updatePeek();
-      s.appendChild(el("h2", null, d.prompt));
-      var opts = el("div", "options");
-      d.options.forEach(function (o) {
-        var b = el("button", "opt", o.label);
-        b.type = "button";
-        b.addEventListener("click", function () { choose(o); });
-        opts.appendChild(b);
-      });
-      s.appendChild(opts);
-
-      function choose(o) {
-        state.c[d.key] = o.v;
-        opts.remove();
-        var ch = el("p", "chosen", "你的選擇：");
-        ch.appendChild(el("b", null, o.label));
-        s.appendChild(ch);
-        var r = el("div", "result");
-        s.appendChild(r);
-        renderBlocks(r, typeof o.result === "function" ? o.result(state) : o.result);
-        if (key === "d1") {
-          peek.phase = 1;
-          updatePeek();
-          renderBlocks(r, d.after);
-        }
-        actions(r).appendChild(btn("繼續", "", next));
+      // 從「離開」回來時重新開始這一章：先把隱藏狀態還原成這章開始時的樣子
+      if (snapshots[key]) {
+        state.c = JSON.parse(snapshots[key].c);
+        state.flags = JSON.parse(snapshots[key].flags);
+      } else {
+        snapshots[key] = { c: JSON.stringify(state.c), flags: JSON.stringify(state.flags) };
       }
+      newScreen();
+      setChapter(key);
+      P.start();
+      window.SCENES[key](state).then(function () {
+        P.stop();
+        next();
+      });
     };
   }
 
@@ -329,7 +232,6 @@
     return function () {
       var s = newScreen();
       setChapter(["ch1", "ch2", "ch3"][i]);
-      updatePeek();
       s.appendChild(el("p", "kicker", "停一下"));
       s.appendChild(el("h2", null, S.rating.prompt));
       var go;
@@ -353,50 +255,9 @@
     };
   }
 
-  function lateReport(s) {
-    if (state.c.c4 !== "C") return false;
-    var L = S.lateReport;
-    s.appendChild(el("h2", null, L.prompt));
-    var a = actions(s);
-    a.appendChild(btn(L.yes, "", function () {
-      state.flags.lateReport = true;
-      a.remove();
-      var r = el("div", "result");
-      s.appendChild(r);
-      renderBlocks(r, L.result);
-      actions(r).appendChild(btn("繼續", "", next));
-    }));
-    a.appendChild(btn(L.no, "ghost", next));
-    return true;
-  }
-
-  function ending() {
-    var s = newScreen();
-    setChapter("ch3");
-    updatePeek();
-    var supported = state.c.c2 === "A" || state.c.c2 === "B" || state.c.c4 === "A" || state.c.c4 === "B" || state.flags.lateReport;
-    if (supported) {
-      renderBlocks(s, S.ending.supported);
-      actions(s).appendChild(btn("繼續", "", next));
-    } else {
-      renderBlocks(s, S.ending.alone);
-      var a = actions(s);
-      a.appendChild(btn(S.ending.reachOut, "", function () {
-        a.remove();
-        var r = el("div", "result");
-        s.appendChild(r);
-        renderBlocks(r, S.ending.reachOutResult);
-        actions(r).appendChild(btn("繼續", "", next));
-      }));
-    }
-  }
-
   function transition() {
-    peek.phase = 4;
-    peekDot.hidden = true;
     var s = newScreen();
     setChapter("end");
-    updatePeek();
     S.transition.forEach(function (t) { s.appendChild(el("p", "lead", t)); });
     actions(s).appendChild(btn("繼續", "", next));
   }
@@ -521,7 +382,6 @@
   function finalPage() {
     var s = newScreen();
     setChapter("end");
-    updatePeek();
 
     var traj = el("div", "block");
     var stats = el("div", "block");
@@ -683,17 +543,9 @@
   /* ---------- 流程 ---------- */
   var FLOW = [
     intro, checkin(0), prelude,
-    scene("s11", "ch1"), dilemma("d1"),
-    scene("s12", "ch1"), dilemma("d2"),
-    rating(0),
-    scene("s21", "ch2"), dilemma("d3"),
-    scene("s22", "ch2"), dilemma("d4"),
-    rating(1),
-    scene("s31", "ch3", function () { peek.phase = 2; peekDot.hidden = true; }),
-    scene("s32", "ch3", function () { peek.phase = 3; peek.count = rand(9, 15); peekDot.hidden = false; }, lateReport),
-    dilemma("d5"),
-    scene("s33", "ch3"), dilemma("d6"),
-    ending, rating(2),
+    phase("ch1"), rating(0),
+    phase("ch2"), rating(1),
+    phase("ch3"), rating(2),
     transition, checkin(1), practice, checkin(2), finalPage
   ];
 
