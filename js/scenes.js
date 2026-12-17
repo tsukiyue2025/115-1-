@@ -30,7 +30,7 @@
     s.flags.exposure = 0;
     P.feedSet({ phase: 0, count: 43, unseen: 0, removed: false, extra: false, pinned: null });
     P.setStatus({ time: "23:12", battery: 64, dnd: false });
-    P.off();
+    await P.off();
     await P.narr(["你剛關燈，準備睡了。"], { time: "23:12", date: "星期二" });
 
     await P.lock({
@@ -38,7 +38,7 @@
       notifs: [{ app: "訊息", title: NAMES.loose, body: "欸……這是你嗎？" }]
     });
 
-    var ct = P.chat(NAMES.loose, { sub: "上線中" });
+    var ct = await P.chat(NAMES.loose, { sub: "上線中" });
     await ct.in("欸……這是你嗎？", { typing: 0 });
     // 點連結卡片等同選「點開連結」
     ct.card(function () {
@@ -46,7 +46,6 @@
       var first = dock.querySelector(".d-opt");
       if (!dock.hidden && first) first.click();
     });
-    await P.sleep(500);
     await ct.in("有人說影片裡的是你，已經在好幾個群組傳了。", { typing: 1500 });
     await P.narr(["標題寫著你的名字。", "那是一段性愛影片，而有人說，影片裡的人是你。", "你很確定，你從來沒有拍過這樣的影片。"]);
 
@@ -60,19 +59,19 @@
     s.c.c1 = c1;
     if (c1 === "A") {
       P.feedSet({ phase: 1, pinned: "看身形就知道了" });
-      await P.post({ hold: 1800 });
+      await P.post();
       await P.narr(["畫面裡的人從頭到尾沒有露臉，只看得到身體和一個陌生的房間。", "你看不出那是誰，只知道那不是你。"]);
       s.flags.evidence = true;
       await P.toast("已儲存截圖");
       P.setStatus({ battery: 58 });
     } else if (c1 === "B") {
-      P.off();
+      await P.off();
       await P.narr(["房間又暗了。", "那個連結還停在聊天室最上面。"]);
       P.feedSet({ phase: 1 });
-      ct = P.chat(NAMES.loose, { sub: "上線中" });
-      await ct.in("欸……這是你嗎？", { typing: 0, after: 0 });
+      ct = await P.chat(NAMES.loose, { sub: "上線中" });
+      await ct.in("欸……這是你嗎？", { typing: 0, after: 0, now: true });
       ct.card();
-      await ct.in("有人說影片裡的是你，已經在好幾個群組傳了。", { typing: 0, after: 300 });
+      await ct.in("有人說影片裡的是你，已經在好幾個群組傳了。", { typing: 0, after: 300, now: true });
     } else {
       await ct.out("裡面是什麼？");
       await ct.in("我只看了一下……就是兩個人在房間裡的那種影片。沒露臉啦，但標題寫你的名字，底下很多人在猜。", { typing: 2200 });
@@ -80,16 +79,16 @@
       P.feedSet({ phase: 1 });
     }
     P.feedBump(6);
-    await P.banner({ app: "動態", title: "那篇貼文", body: "有 6 則新留言" }, 2200);
+    await P.banner({ app: "動態", title: "那篇貼文", body: "有 6 則新留言" });
     await P.narr(["畫面上方多了一個「動態」。", "你隨時可以點開那篇貼文。"]);
 
     P.setStatus({ time: "01:04", battery: c1 === "A" ? 41 : 52 });
-    P.off();
+    await P.off();
     await P.narr(["你還醒著。"], { time: "01:04" });
     await P.thought("現在有多少人在看？");
 
     // 兩難 ②
-    P.list([
+    await P.list([
       { name: NAMES.group, last: "週末要不要聚餐？", when: "22:40", unread: "12" },
       { name: NAMES.loose, last: "有人說影片裡的是你……", when: "23:13" },
       { name: NAMES.friend, last: "明天見～", when: "21:05" },
@@ -102,14 +101,14 @@
     ]);
     s.c.c2 = c2;
     if (c2 === "A") {
-      var f = P.chat(NAMES.friend, { sub: "上線中" });
+      var f = await P.chat(NAMES.friend, { sub: "上線中" });
       await f.out(TELL);
       await f.in("我相信你。", { typing: 1500 });
       await f.out("謝謝你。");
       await f.pause(2600);
       await f.in("你確定你以前沒有傳過照片給別人嗎？", { typing: 1800 });
     } else if (c2 === "B") {
-      var fm = P.chat(NAMES.family, { sub: "上線中" });
+      var fm = await P.chat(NAMES.family, { sub: "上線中" });
       await fm.out(TELL);
       await fm.in("影片裡的人真的不是你？", { typing: 1600 });
       await fm.out("真的不是我。");
@@ -119,12 +118,12 @@
       await fm.in("好，我們相信你。", { typing: 1400 });
       await fm.in("我們陪你處理。", { typing: 1000 });
     } else {
-      var fr = P.chat(NAMES.friend, { sub: "上線中" });
+      var fr = await P.chat(NAMES.friend, { sub: "上線中" });
       await fr.typeAndDelete(TELL);
       await P.narr(["你不知道要跟誰說，只能把這件事埋藏在心中。", "同時也懷抱著害怕的心情，擔心身邊的人若看到這樣的影片，會怎麼看待自己。"]);
     }
     await P.cont("繼續");
-    P.off();
+    await P.off();
   }
 
   /* ================= 兩天後＋第二章　找人幫忙 ================= */
@@ -154,11 +153,10 @@
     if (c.c1 === "B" && c.c2 === "C") await P.thought("他們是不是都看過了？");
 
     // 勒索
-    await P.banner({ app: "訊息", title: "訊息請求", body: "你有 1 則來自陌生帳號的訊息" }, 2000);
-    var u = P.chat(NAMES.unknown, { blank: true, request: true });
+    await P.banner({ app: "訊息", title: "訊息請求", body: "你有 1 則來自陌生帳號的訊息" });
+    var u = await P.chat(NAMES.unknown, { blank: true, request: true });
     await u.in("影片我還有更多。三天內轉三萬到這個帳戶，我就全部刪掉。", { typing: 1600 });
-    u.image("你的追蹤名單");
-    await P.sleep(900);
+    await u.image("你的追蹤名單");
     await u.in("不然，你追蹤名單上的每個人都會收到。", { typing: 1400 });
     await P.narr(["你知道那不是你。", "但你也知道，別人不一定會相信。"]);
     await P.thought("如果大家都相信是我怎麼辦？");
@@ -172,13 +170,12 @@
     c.c3 = c3;
     if (c3 === "A") {
       await P.transfer("30,000");
-      u = P.chat(NAMES.unknown, { blank: true });
+      u = await P.chat(NAMES.unknown, { blank: true });
       await u.in("OK", { typing: 1200 });
       P.setStatus({ battery: 81 });
     } else if (c3 === "B") {
       await P.choose("封鎖「未知帳號」？對方將無法再傳訊息給你。", [{ v: 1, label: "封鎖" }]);
       u.sys("你已封鎖此帳號。");
-      await P.sleep(1200);
       s.flags.exposure += 1;
     } else {
       await u.out("那根本不是我。");
@@ -187,21 +184,20 @@
       var said = await u.free("輸入一句話…");
       if (said !== null) {
         u.sys("訊息無法傳送", "err");
-        await P.toast("訊息無法傳送", 1800);
+        await P.toast("訊息無法傳送");
       } else {
         u.sys("你沒有再回。");
-        await P.sleep(900);
       }
       s.flags.exposure += 1;
     }
 
     P.setStatus({ time: "14:20", battery: c3 === "A" ? 74 : 70 });
-    P.off();
+    await P.off();
     await P.narr(["下午，你決定試著找人幫忙。"], { time: "14:20" });
-    if (c.c2 === "A") await P.banner({ app: "訊息", title: NAMES.friend, body: "要不要我陪你去報案？" }, 2000);
+    if (c.c2 === "A") await P.banner({ app: "訊息", title: NAMES.friend, body: "要不要我陪你去報案？" });
 
     // 兩難 ④
-    P.list([
+    await P.list([
       { name: NAMES.unknown, last: c3 === "B" ? "已封鎖" : "……", when: "12:05" },
       { name: NAMES.friend, last: c.c2 === "A" ? "要不要我陪你去報案？" : "明天見～", when: c.c2 === "A" ? "07:58" : "週二" },
       { name: NAMES.family, last: c.c2 === "B" ? "這兩天先不要出門好不好？" : "記得吃飯", when: "週二" }
@@ -226,7 +222,7 @@
       await P.narr(["你告訴自己，也許過幾天就沒事了。"]);
     }
     await P.cont("繼續");
-    P.off();
+    await P.off();
   }
 
   async function police(s, short) {
@@ -252,7 +248,7 @@
   async function ch3(s) {
     var c = s.c;
     P.setStatus({ time: "22:10", battery: 47, dnd: false });
-    var h = P.history("這三週");
+    var h = await P.history("這三週");
     if (c.c4 === "B") {
       await h.date("12月11日");
       await h.item({ app: "電話", title: "社工", body: "「這不是你的錯。下架的部分我們先處理，你不需要一個人整理這些。」", when: "通話 6 分鐘" });
@@ -287,7 +283,7 @@
 
     P.feedSet({ phase: 2, unseen: 0, removed: c.c4 === "B" });
     if (c.c4 === "B") s.flags.exposure -= 1;
-    P.off();
+    await P.off();
     var calm = ["三週過去了。", "留言慢慢變少，你開始能睡完一整晚。"];
     if (c.c4 === "B") calm.push("原本那篇貼文已經不見了。");
     await P.narr(calm);
@@ -300,7 +296,7 @@
     });
     P.feedSet({ phase: 3, count: 12, unseen: 0, removed: false, extra: true, pinned: "這次標題寫得更清楚了" });
     s.flags.exposure += 1;
-    await P.post({ hold: 2200 });
+    await P.post();
     if (c.c3 === "A") await P.narr(["你付過錢，影片還是出現了。"]);
     await P.thought("又開始了。");
 
@@ -317,9 +313,9 @@
 
     // 兩難 ⑤
     P.setStatus({ time: "12:15", battery: 71 });
-    await P.banner({ app: "訊息", title: "一個很久沒聯絡的人", body: "那個是你嗎？" }, 2200);
+    await P.banner({ app: "訊息", title: "一個很久沒聯絡的人", body: "那個是你嗎？" });
     var draft = "最近網路上有一支影片，說影片裡的人是我。那不是我。請不要再轉傳。";
-    var cp = P.compose(draft);
+    var cp = await P.compose(draft);
     var c5 = await P.choose("要不要公開說「那不是我」？", [
       { v: "A", label: "發布聲明" },
       { v: "B", label: "刪掉草稿，不回應" },
@@ -333,11 +329,11 @@
       await cp.erase();
       await P.narr(["你什麼都沒說。"]);
     } else {
-      var d = P.chat("一個很久沒聯絡的人", {});
+      var d = await P.chat("一個很久沒聯絡的人", {});
       await d.in("那個是你嗎？", { typing: 0 });
       await d.out("不是我。有人拿一支影片冒用我的名字。");
       await d.in("好，我知道了", { typing: 1600 });
-      P.list([
+      await P.list([
         { name: "一個很久沒聯絡的人", last: "好，我知道了", when: "12:31" },
         { name: "以前的同事", last: "你：不是我。有人拿一支影片冒用…", when: "12:29" },
         { name: "朋友的朋友", last: "你：不是我。有人拿一支影片冒用…", when: "12:27" }
@@ -347,9 +343,9 @@
 
     // 兩難 ⑥
     P.setStatus({ time: "07:30", battery: 95 });
-    P.off();
+    await P.off();
     await P.narr(["隔天早上。"], { time: "07:30" });
-    if (c.c2 === "B") await P.banner({ app: "訊息", title: NAMES.family, body: "這陣子你要不要先待在家？" }, 2200);
+    if (c.c2 === "B") await P.banner({ app: "訊息", title: NAMES.family, body: "這陣子你要不要先待在家？" });
     if (s.flags.exposure >= 2) await P.thought("路上的人會不會認出我？");
     await P.lock({ time: "07:31", date: "12月29日 星期二", notifs: [], wait: false, first: 100 });
     var c6 = await P.choose("要不要照常出門？", [
@@ -361,7 +357,7 @@
     if (c6 === "A") {
       await P.narr(["捷運上有人低頭看手機。"]);
     } else if (c6 === "B") {
-      P.off();
+      await P.off();
       await P.narr(["你把窗簾拉上。"]);
     } else {
       await P.map();
@@ -370,7 +366,7 @@
 
     // 結局：一週後
     P.setStatus({ time: "21:40", battery: 33 });
-    var e = P.history("一週後");
+    var e = await P.history("一週後");
     await e.date("1月4日 星期一");
     if (c5 === "A") await e.note("你的聲明被截圖轉貼。有些人因此第一次去找那支影片。");
     if (c5 === "B") await e.note("沒有人聽到你的說法。你經過一群人時，聽見有人小聲提到那支影片。");
@@ -381,22 +377,22 @@
     if (c6 === "C") await e.note("沒有人認出你，但你一直在想，會不會有人認出你。");
     await P.cont("繼續");
 
-    P.off();
+    await P.off();
     if (support(s)) {
       await P.narr(["影片還在網路上的某個角落，你不知道它會不會再出現。", "但你知道可以找誰，也有人知道你正在經歷什麼。"]);
     } else {
       await P.narr(["到現在，還沒有人真正知道你經歷了什麼。"]);
-      P.list([
+      await P.list([
         { name: NAMES.friend, last: "明天見～", when: "12月8日" },
         { name: NAMES.family, last: "記得吃飯", when: "12月8日" }
       ]);
       await P.choose("", [{ v: 1, label: "傳訊息給一個人" }]);
-      var t = P.chat(NAMES.friend, { sub: "上線中" });
+      var t = await P.chat(NAMES.friend, { sub: "上線中" });
       await t.out("我最近遇到一件事，可以跟你說嗎？");
       await t.in("好，我在。", { typing: 1800 });
       await P.cont("繼續");
     }
-    P.off();
+    await P.off();
     P.feedSet({ phase: 4 });
   }
 

@@ -56,6 +56,39 @@
       target.addEventListener("click", h);
     }));
   }
+  /* ---------- 點一下才繼續 ----------
+   * 畫面上出現新的文字（訊息、通知、紀錄…）後先記下 pending；
+   * 下一段內容出現或畫面切換之前，一律等玩家點一下（gate）。
+   * 玩家按下選項按鈕也算「讀完了」。 */
+  var phoneEl = document.getElementById("phone");
+  var tapHint = el("p", "ph-tap", "輕觸繼續");
+  tapHint.setAttribute("aria-hidden", "true");
+  phoneEl.appendChild(tapHint);
+  var pending = false;
+  var MIN_READ = 450;                       // 內容出現後至少停留多久才接受點擊（避免連點跳過）
+  function mark() { pending = true; }
+  function hideTransient() {
+    bannerEl.classList.remove("on");
+    bannerEl.hidden = true;
+    toastEl.hidden = true;
+  }
+  async function gate() {
+    if (!pending) return;
+    pending = false;
+    await sleep(MIN_READ);
+    tapHint.classList.add("on");
+    await guard(new Promise(function (res) {
+      function h(e) {
+        if (e.target.closest && e.target.closest("button, input, a, #ph-sheet, #ph-dock")) return;
+        phoneEl.removeEventListener("click", h);
+        res();
+      }
+      phoneEl.addEventListener("click", h);
+    }));
+    tapHint.classList.remove("on");
+    hideTransient();
+  }
+
   function view(cls) {
     if (viewStop) { viewStop(); viewStop = null; }
     screen.innerHTML = "";
@@ -221,26 +254,28 @@
     if (n.body) c.appendChild(el("p", "nt-body", n.body));
     return c;
   }
-  async function banner(n, hold) {
+  // 通知橫幅：出現後一直留著，玩家點一下才收起並往下走
+  async function banner(n) {
+    await gate();
     bannerEl.innerHTML = "";
     bannerEl.appendChild(notifNode(n));
     bannerEl.hidden = false;
     await sleep(30);
     bannerEl.classList.add("on");
-    await sleep(hold || 2600);
-    bannerEl.classList.remove("on");
-    await sleep(350);
-    bannerEl.hidden = true;
+    await sleep(400);
+    mark();
   }
-  async function toast(text, ms) {
+  // 小提示（例如「已儲存截圖」）：緊接在動作後出現，留到下一次點擊
+  async function toast(text) {
     toastEl.textContent = text;
     toastEl.hidden = false;
-    await sleep(ms || 1500);
-    toastEl.hidden = true;
+    await sleep(300);
+    mark();
   }
 
   /* ---------- 鎖定畫面 ---------- */
   async function lock(o) {
+    await gate();
     var v = view("v-lock");
     if (o.dnd) v.appendChild(el("p", "lk-dnd", "☾ 勿擾模式"));
     v.appendChild(el("p", "lk-date", o.date));
@@ -256,11 +291,12 @@
       list.appendChild(n);
       await sleep(o.stagger || 650);
     }
+    if (o.wait === false) { mark(); return; }
     hint.classList.add("on");
-    if (o.wait === false) return;
     await tap(v);
+    pending = false;
   }
-  function off() { view("v-off"); }
+  async function off() { await gate(); view("v-off"); }
 
   /* ---------- 聊天 ---------- */
   function msgNode(kind, text) {
@@ -268,8 +304,9 @@
     m.appendChild(el("span", "b", text));
     return m;
   }
-  function chat(name, o) {
+  async function chat(name, o) {
     o = o || {};
+    await gate();
     var v = view("v-chat");
     var h = head(v, name, o.sub);
     h.insertBefore(avatar(o.blank ? "" : name), h.children[1]);
@@ -308,25 +345,31 @@
     }
     return {
       body: body,
+      // x.now：重新打開聊天室時，舊訊息直接顯示，不用再點
       in: async function (text, x) {
         x = x || {};
+        if (!x.now) await gate();
         if (x.typing !== 0) {
           var ty = add(typingNode());
           await sleep(x.typing || 1200);
           ty.remove();
         }
         add(msgNode("in", text));
-        await sleep(x.after || 500);
+        await sleep(x.after || 300);
+        mark();
       },
       out: async function (text) {
+        await gate();
         await typeInto(text);
         resetField();
         var m = add(msgNode("out", text));
         await sleep(600);
         m.appendChild(el("small", "rcpt", "已讀"));
         await sleep(300);
+        mark();
       },
       pause: async function (ms) {
+        await gate();
         var ty = add(typingNode());
         await sleep(ms);
         ty.remove();
@@ -342,8 +385,10 @@
         if (onOpen) b.addEventListener("click", onOpen);
         c.appendChild(b);
         add(c);
+        mark();
       },
-      image: function (label) {
+      image: async function (label) {
+        await gate();
         var c = el("div", "m in");
         var im = el("div", "img-list");
         for (var i = 0; i < 6; i++) {
@@ -355,9 +400,12 @@
         im.appendChild(el("small", null, label));
         c.appendChild(im);
         add(c);
+        await sleep(300);
+        mark();
       },
-      sys: function (text, cls) { add(el("p", "c-sys " + (cls || ""), text)); },
+      sys: function (text, cls) { add(el("p", "c-sys " + (cls || ""), text)); mark(); },
       typeAndDelete: async function (text) {
+        await gate();
         await typeInto(text);
         await sleep(900);
         for (var i = text.length - 1; i >= 0; i--) {
@@ -366,8 +414,10 @@
         }
         resetField();
         await sleep(500);
+        mark();
       },
       free: function (placeholder) {
+        pending = false;                      // 輸入本身就是互動，不用再點
         // 讓體驗者自己輸入一句話；內容只顯示在畫面上，不送出、不記錄
         var skip = el("button", "c-skip", "不回了");
         skip.type = "button";
@@ -406,7 +456,8 @@
   }
 
   /* ---------- 聊天清單 ---------- */
-  function list(rows) {
+  async function list(rows) {
+    await gate();
     var v = view("v-list");
     head(v, "訊息", null, false);
     var box = el("div", "ls");
@@ -424,21 +475,25 @@
       box.appendChild(row);
     });
     v.appendChild(box);
+    mark();
   }
 
   /* ---------- 「動態」app 頁面 ---------- */
   async function post(o) {
     o = o || {};
+    await gate();
     var v = view("v-post");
     head(v, feed.phase === 3 ? "影音" : "動態");
     var body = el("div", "pt-body");
     v.appendChild(body);
     viewStop = renderPost(body, o);
-    await sleep(o.hold || 600);
+    await sleep(800);
+    mark();
   }
 
   /* ---------- 轉帳 ---------- */
   async function transfer(amount) {
+    await gate();
     var v = view("v-form");
     head(v, "轉帳");
     var f = el("div", "fm");
@@ -457,11 +512,13 @@
     f.appendChild(el("p", "fm-done", "✓"));
     f.appendChild(el("p", "fm-done-t", "轉帳成功"));
     f.appendChild(el("p", "fm-note", "NT$ " + amount));
-    await sleep(1400);
+    await sleep(600);
+    mark();
   }
 
   /* ---------- 線上申訴表（示意） ---------- */
   async function form(o) {
+    await gate();
     var v = view("v-form");
     var url = el("div", "url", "線上申訴（示意畫面）");
     v.appendChild(url);
@@ -519,12 +576,14 @@
     f.innerHTML = "";
     f.appendChild(el("p", "fm-done", "✓"));
     f.appendChild(el("p", "fm-done-t", "已收到你的申訴。"));
-    await sleep(1600);
+    await sleep(600);
+    mark();
     return picked;
   }
 
   /* ---------- 發文 ---------- */
-  function compose(text) {
+  async function compose(text) {
+    await gate();
     var v = view("v-post");
     head(v, "新貼文");
     var box = el("div", "cp");
@@ -539,11 +598,14 @@
       publish: async function (comments) {
         meta.textContent = "已發布・剛剛";
         box.classList.add("done");
+        await sleep(500);
+        mark();
         for (var i = 0; i < comments.length; i++) {
-          await sleep(1300);
+          await gate();
+          await sleep(500);
           list.appendChild(commentNode(comments[i]));
+          mark();
         }
-        await sleep(600);
       },
       erase: async function () {
         for (var i = text.length - 1; i >= 0; i--) {
@@ -552,12 +614,14 @@
         }
         meta.textContent = "草稿已刪除";
         await sleep(500);
+        mark();
       }
     };
   }
 
   /* ---------- 地圖 ---------- */
   async function map() {
+    await gate();
     var v = view("v-map");
     head(v, "地圖");
     var m = el("div", "mp");
@@ -574,20 +638,23 @@
     m.appendChild(a);
     m.appendChild(b);
     v.appendChild(m);
-    await sleep(1600);
+    await sleep(600);
+    mark();
   }
 
   /* ---------- 通知紀錄（時間跳躍） ---------- */
-  function history(title) {
+  async function history(title) {
+    await gate();
     var v = view("v-hist");
     head(v, title, null, false);
     var box = el("div", "hs");
     v.appendChild(box);
     function add(node) { box.appendChild(node); v.scrollTop = v.scrollHeight; box.scrollTop = box.scrollHeight; }
     return {
-      date: async function (d) { add(el("p", "hs-date", d)); await sleep(350); },
-      item: async function (n) { var x = notifNode(n); x.classList.add("in"); add(x); await sleep(1100); },
-      note: async function (text) { var x = el("p", "hs-note", text); add(x); await sleep(1400); }
+      // 日期和它下面的第一則一起出現
+      date: async function (d) { await gate(); add(el("p", "hs-date", d)); await sleep(250); },
+      item: async function (n) { await gate(); var x = notifNode(n); x.classList.add("in"); add(x); await sleep(400); mark(); },
+      note: async function (text) { await gate(); var x = el("p", "hs-note", text); add(x); await sleep(400); mark(); }
     };
   }
 
@@ -614,21 +681,24 @@
     await tap(veil);
     hint.classList.remove("on");
   }
+  // 旁白：一句一句出現，每一句都等玩家點一下
   async function narr(lines, o) {
     o = o || {};
+    await gate();
     var V = veilOpen("narr");
     if (o.time) V.box.appendChild(el("p", "vl-time", o.time));
     if (o.date) V.box.appendChild(el("p", "vl-date", o.date));
     for (var i = 0; i < lines.length; i++) {
       var p = el("p", "vl-line", lines[i]);
       V.box.appendChild(p);
-      await sleep(i === 0 ? 250 : 700);
+      await sleep(250);
       p.classList.add("on");
+      await waitHint(V.hint, 600);
     }
-    await waitHint(V.hint, 700);
     veilClose();
   }
   async function thought(text) {
+    await gate();
     var V = veilOpen("thought");
     var p = el("p", "vl-thought", text);
     V.box.appendChild(p);
@@ -639,6 +709,7 @@
   }
   // 面對面的對話（例如派出所）：手機調暗，對話一行一行出現，玩家點選回答
   async function dialogue(place, steps) {
+    await gate();
     var V = veilOpen("dlg");
     V.box.appendChild(el("p", "dl-place", place));
     var log = el("div", "dl-log");
@@ -677,13 +748,14 @@
 
   /* ---------- 底部選項 ---------- */
   function choose(prompt, options) {
+    pending = false;
     dock.innerHTML = "";
     if (prompt) dock.appendChild(el("p", "d-prompt", prompt));
     return guard(new Promise(function (res) {
       options.forEach(function (o) {
         var b = el("button", "d-opt", o.label);
         b.type = "button";
-        b.onclick = function () { dock.hidden = true; dock.classList.remove("up"); res(o.v); };
+        b.onclick = function () { dock.hidden = true; dock.classList.remove("up"); hideTransient(); res(o.v); };
         dock.appendChild(b);
       });
       dock.hidden = false;
@@ -710,15 +782,19 @@
     sheet.hidden = true;
     bannerEl.hidden = true;
     toastEl.hidden = true;
+    pending = false;
+    tapHint.classList.remove("on");
     stage.hidden = false;
     document.body.classList.add("phone-mode");
-    off();
+    view("v-off");
   }
   function stop() {
     token++;
     if (viewStop) { viewStop(); viewStop = null; }
     stage.hidden = true;
     sheet.hidden = true;
+    pending = false;
+    tapHint.classList.remove("on");
     document.body.classList.remove("phone-mode");
   }
 
@@ -730,6 +806,6 @@
     chat: chat, list: list, post: post, transfer: transfer, form: form,
     compose: compose, map: map, history: history,
     narr: narr, thought: thought, dialogue: dialogue,
-    choose: choose, cont: cont, peek: openSheet
+    choose: choose, cont: cont, peek: openSheet, gate: gate
   };
 })();

@@ -306,3 +306,16 @@ body.phone-mode .pill.exit { background: #1a1d22; border-color: #2c3038; color: 
 @media (max-width: 600px) {
   body.phone-mode .strip { background: #0a0b0e; border-top-color: #1c1f25; color: #7d838d; }
 }
+
+/* 「輕觸繼續」：新內容出現後，點一下才會往下 */
+.ph-tap {
+  position: absolute; left: 50%; bottom: 74px; z-index: 11; margin: 0;
+  transform: translate(-50%, 6px); padding: 6px 14px; border-radius: 999px;
+  background: rgba(38, 42, 49, .92); border: 1px solid #343944; color: #d5d9e0;
+  font-size: 13px; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .3s, transform .3s;
+}
+.ph-tap::after { content: " ›"; }
+.ph-tap.on { opacity: 1; transform: translate(-50%, 0); animation: tapPulse 2.4s ease-in-out 1s infinite; }
+.vl-hint.on { animation: tapPulse 2.4s ease-in-out 1.2s infinite; }
+@keyframes tapPulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
