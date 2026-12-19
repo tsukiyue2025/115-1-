@@ -8,6 +8,7 @@
   var screen = document.getElementById("ph-screen");
   var dock = document.getElementById("ph-dock");
   var veil = document.getElementById("ph-veil");
+  veil.setAttribute("aria-live", "polite");
   var toastEl = document.getElementById("ph-toast");
   var bannerEl = document.getElementById("ph-banner");
   var sheet = document.getElementById("ph-sheet");
@@ -46,16 +47,27 @@
       setTimeout(function () { if (t === token) res(); }, ms * SPEED);
     });
   }
+  // 正在等玩家點一下的元素；電腦上也可以按空白鍵、Enter 或 → 代替
+  var waiting = null;
   function tap(target) {
     return guard(new Promise(function (res) {
       function h(e) {
         if (e.target.closest && e.target.closest("button, input, a")) return;
         target.removeEventListener("click", h);
+        if (waiting === target) waiting = null;
         res();
       }
+      waiting = target;
       target.addEventListener("click", h);
     }));
   }
+  document.addEventListener("keydown", function (e) {
+    if (!waiting || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== " " && e.key !== "Enter" && e.key !== "ArrowRight") return;
+    if (e.target.closest && e.target.closest("input, textarea, button, a, select")) return;
+    e.preventDefault();
+    waiting.click();
+  });
   /* ---------- 點一下才繼續 ----------
    * 畫面上出現新的文字（訊息、通知、紀錄…）後先記下 pending；
    * 下一段內容出現或畫面切換之前，一律等玩家點一下（gate）。
@@ -81,8 +93,10 @@
       function h(e) {
         if (e.target.closest && e.target.closest("button, input, a, #ph-sheet, #ph-dock")) return;
         phoneEl.removeEventListener("click", h);
+        if (waiting === phoneEl) waiting = null;
         res();
       }
+      waiting = phoneEl;
       phoneEl.addEventListener("click", h);
     }));
     tapHint.classList.remove("on");
@@ -311,6 +325,8 @@
     var h = head(v, name, o.sub);
     h.insertBefore(avatar(o.blank ? "" : name), h.children[1]);
     var body = el("div", "c-body");
+    body.setAttribute("role", "log");
+    body.setAttribute("aria-live", "polite");
     v.appendChild(body);
     if (o.request) body.appendChild(el("p", "c-req", "這個帳號不在你的聯絡人中。"));
     var bar = el("div", "c-input");
@@ -552,7 +568,8 @@
     });
     f.appendChild(radios);
     f.appendChild(el("label", null, "上傳截圖"));
-    f.appendChild(el("div", "fm-field", "已選擇 " + (o.shots || 0) + " 張"));
+    var shotsField = el("div", "fm-field", "已選擇 " + (o.shots || 0) + " 張");
+    f.appendChild(shotsField);
     var go = el("button", "fm-submit", "送出");
     go.type = "button";
     go.disabled = true;
@@ -567,6 +584,7 @@
         link.classList.remove("empty");
         link.textContent = "https://dongtai.example/p/48213";
         findBtn.remove();
+        if (!o.shots) shotsField.textContent = "已選擇 4 張";
         hasLink = true;
         if (o.onFind) o.onFind();
         check();
@@ -783,6 +801,7 @@
     bannerEl.hidden = true;
     toastEl.hidden = true;
     pending = false;
+    waiting = null;
     tapHint.classList.remove("on");
     stage.hidden = false;
     document.body.classList.add("phone-mode");
@@ -794,6 +813,7 @@
     stage.hidden = true;
     sheet.hidden = true;
     pending = false;
+    waiting = null;
     tapHint.classList.remove("on");
     document.body.classList.remove("phone-mode");
   }

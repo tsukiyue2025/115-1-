@@ -16,5 +16,9 @@ window.APP_CONFIG = {
   // MINDFULNESS_AUDIO：放在 repo 裡的音檔路徑，例如 "audio/practice.mp3"。
   // MINDFULNESS_YOUTUBE_ID：YouTube 影片 ID（網址 v= 後面那段），以嵌入播放器播放。
   MINDFULNESS_AUDIO: "",
-  MINDFULNESS_YOUTUBE_ID: ""
+  MINDFULNESS_YOUTUBE_ID: "",
+
+  // 背景音樂：預設由瀏覽器合成，玩家按右下角「音樂」才會播放。
+  // 想改用自己的音檔時，把檔案放進 repo 並填路徑，例如 "audio/bgm.mp3"（請確認授權允許放在網頁上使用）。
+  MUSIC_FILE: ""
 };

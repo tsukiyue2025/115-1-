@@ -89,8 +89,10 @@
 
     // 兩難 ②
     await P.list([
+      c1 === "C"
+        ? { name: NAMES.loose, last: "我只看了一下……就是兩個人在房間裡的那種影片。", when: "23:15" }
+        : { name: NAMES.loose, last: "有人說影片裡的是你……", when: "23:13" },
       { name: NAMES.group, last: "週末要不要聚餐？", when: "22:40", unread: "12" },
-      { name: NAMES.loose, last: "有人說影片裡的是你……", when: "23:13" },
       { name: NAMES.friend, last: "明天見～", when: "21:05" },
       { name: NAMES.family, last: "記得吃飯", when: "18:22" }
     ]);
@@ -162,6 +164,7 @@
     await P.thought("如果大家都相信是我怎麼辦？");
 
     // 兩難 ③
+    var said = null;
     var c3 = await P.choose("怎麼回應？", [
       { v: "A", label: "轉帳給對方" },
       { v: "B", label: "封鎖這個帳號" },
@@ -181,7 +184,7 @@
       await u.out("那根本不是我。");
       await u.in("是不是你不重要，重要的是別人會不會相信。", { typing: 900 });
       u.sys("自己輸入一句話回覆對方（這句話不會被記錄）", "hint");
-      var said = await u.free("輸入一句話…");
+      said = await u.free("輸入一句話…");
       if (said !== null) {
         u.sys("訊息無法傳送", "err");
         await P.toast("訊息無法傳送");
@@ -194,14 +197,21 @@
     P.setStatus({ time: "14:20", battery: c3 === "A" ? 74 : 70 });
     await P.off();
     await P.narr(["下午，你決定試著找人幫忙。"], { time: "14:20" });
-    if (c.c2 === "A") await P.banner({ app: "訊息", title: NAMES.friend, body: "要不要我陪你去報案？" });
+    var FRIEND_PM = "我下午有空，要陪你去的話跟我說。";
+    if (c.c2 === "A") await P.banner({ app: "訊息", title: NAMES.friend, body: FRIEND_PM });
 
     // 兩難 ④
-    await P.list([
-      { name: NAMES.unknown, last: c3 === "B" ? "已封鎖" : "……", when: "12:05" },
-      { name: NAMES.friend, last: c.c2 === "A" ? "要不要我陪你去報案？" : "明天見～", when: c.c2 === "A" ? "07:58" : "週二" },
-      { name: NAMES.family, last: c.c2 === "B" ? "這兩天先不要出門好不好？" : "記得吃飯", when: "週二" }
-    ]);
+    var unknownLast = c3 === "A" ? "OK"
+      : c3 === "B" ? "已封鎖"
+      : said !== null ? "你：" + said
+      : "是不是你不重要，重要的是別人會不會相信。";
+    var rows = [];
+    if (c.c2 === "A") rows.push({ name: NAMES.friend, last: FRIEND_PM, when: "14:18" });
+    rows.push({ name: NAMES.unknown, last: unknownLast, when: "08:41" });
+    if (c.c2 === "B") rows.push({ name: NAMES.family, last: "這兩天先不要出門好不好？", when: "07:40" });
+    if (c.c2 !== "A") rows.push({ name: NAMES.friend, last: "明天見～", when: "週二" });
+    if (c.c2 !== "B") rows.push({ name: NAMES.family, last: "記得吃飯", when: "週二" });
+    await P.list(rows);
     var c4 = await P.choose("第一步要去哪裡？", [
       { v: "A", label: "去派出所報案" },
       { v: "B", label: "上網向衛福部性影像處理中心申訴" },
@@ -228,6 +238,7 @@
   async function police(s, short) {
     var steps = [];
     if (s.c.c2 === "A" && !short) steps.push({ narr: true, text: "那位朋友坐在你旁邊。" });
+    if (s.c.c2 === "B" && !short) steps.push({ narr: true, text: "家人坐在你旁邊。" });
     steps.push({ who: "員警", text: "影片裡又沒有臉，你確定那不是你？" });
     steps.push({ choices: ["我確定。", "……我確定。"] });
     if (!short) {
@@ -249,6 +260,10 @@
     var c = s.c;
     P.setStatus({ time: "22:10", battery: 47, dnd: false });
     var h = await P.history("這三週");
+    if (c.c4 === "A" && c.c2 === "B") {
+      await h.date("12月10日");
+      await h.note("去派出所那天，家人陪你一起去。回程的路上，你們都沒說話。");
+    }
     if (c.c4 === "B") {
       await h.date("12月11日");
       await h.item({ app: "電話", title: "社工", body: "「這不是你的錯。下架的部分我們先處理，你不需要一個人整理這些。」", when: "通話 6 分鐘" });
@@ -263,7 +278,6 @@
       await h.note("你不知道他們收到了什麼。");
     }
     if (c.c4 === "A") {
-      if (c.c2 === "B") await h.note("去派出所那天，家人陪你一起去。回程的路上，你們都沒說話。");
       await h.date("12月17日");
       await h.item({ app: "電話", title: "派出所", body: "「還在調查，國外的帳號比較難追。」", when: "通話 2 分鐘" });
       await h.note("之後就沒有消息。");

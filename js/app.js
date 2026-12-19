@@ -83,19 +83,32 @@
   }
 
   /* ---------- 離開 ---------- */
-  exitBtn.addEventListener("click", function () {
+  var onExitScreen = false;
+  function showExit() {
     P.stop();
+    if (window.Music) window.Music.setMood("calm");
+    onExitScreen = true;
+    exitBtn.hidden = true;
     var s = newScreen();
     setChapter(null);
     s.appendChild(el("h2", null, "你離開了活動"));
     s.appendChild(el("p", null, state.submitPromise
       ? "謝謝你參加。你已經完成故事的部分，可以隨時回來看結尾。"
-      : "謝謝你照顧自己。你在故事裡的選擇不會被送出。"));
+      : "謝謝你照顧自己。你的資料不會被送出。"));
     s.appendChild(el("h2", null, S.final.resourcesTitle));
     resourcesBlock(s);
     var a = actions(s);
-    a.appendChild(btn("回到活動", "ghost", function () { render(); }));
-  });
+    a.appendChild(btn("回到活動", "ghost", function () {
+      onExitScreen = false;
+      exitBtn.hidden = false;
+      try { history.pushState({ activity: 1 }, ""); } catch (e) { /* 不支援也沒關係 */ }
+      render();
+    }));
+  }
+  exitBtn.addEventListener("click", showExit);
+  // 手機上誤按「返回」時，先帶到離開畫面，而不是直接關掉活動；在離開畫面再按一次返回才真的離開
+  try { history.pushState({ activity: 1 }, ""); } catch (e) { /* 不支援也沒關係 */ }
+  window.addEventListener("popstate", function () { if (!onExitScreen) showExit(); });
 
   /* ---------- 量尺 ---------- */
   function scale(parent, min, max, low, high, onInput) {
@@ -128,10 +141,16 @@
     s.appendChild(el("p", "kicker", S.kicker));
     s.appendChild(el("h1", null, S.title));
     S.intro.forEach(function (t, i) { s.appendChild(el("p", i === 0 ? "lead" : null, t)); });
+    var pv = el("div", "privacy");
+    pv.appendChild(el("h2", null, S.privacy.title));
+    var ul = el("ul");
+    S.privacy.lines.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+    pv.appendChild(ul);
+    s.appendChild(pv);
     if (TEST) s.appendChild(el("p", "note", "測試模式：這次的資料會標記為測試，不計入全班統計。"));
     var a = actions(s);
     a.appendChild(btn("我了解，開始", "", next));
-    a.appendChild(btn("我想先離開", "ghost", function () { exitBtn.click(); }));
+    a.appendChild(btn("我想先離開", "ghost", showExit));
   }
 
   function checkin(i) {
@@ -220,6 +239,7 @@
       }
       newScreen();
       setChapter(key);
+      if (window.Music) window.Music.setMood("story");
       P.start();
       window.SCENES[key](state).then(function () {
         P.stop();
@@ -258,6 +278,7 @@
   function transition() {
     var s = newScreen();
     setChapter("end");
+    if (window.Music) window.Music.setMood("calm");
     S.transition.forEach(function (t) { s.appendChild(el("p", "lead", t)); });
     actions(s).appendChild(btn("繼續", "", next));
   }
@@ -284,6 +305,10 @@
       au.src = C.MINDFULNESS_AUDIO;
       wrap.appendChild(au);
     }
+
+    // 有練習用的音檔或影片時，背景音樂先停，練習結束再回來
+    var hasMedia = !!(C.MINDFULNESS_YOUTUBE_ID || C.MINDFULNESS_AUDIO);
+    if (hasMedia && window.Music) window.Music.setMood("silent");
 
     var circle = el("div", "breath");
     circle.setAttribute("aria-hidden", "true");
@@ -314,7 +339,7 @@
     var timer = setInterval(tick, 1000);
     tick();
     function stop() { clearInterval(timer); timer = null; }
-    cleanup = stop;
+    cleanup = function () { stop(); if (hasMedia && window.Music) window.Music.setMood("calm"); };
 
     var a = actions(wrap);
     var pauseBtn = btn("暫停", "ghost", function () {
@@ -427,7 +452,7 @@
 
     s.appendChild(el("p", "foot", S.final.footer));
 
-    if (C.ENDPOINT) {
+    function load() {
       fetchStats().then(function (data) {
         statsBody.innerHTML = "";
         if (!data || !data.ok) throw new Error("bad");
@@ -440,12 +465,20 @@
         if (C.RECORD_RATINGS && Array.isArray(data.ratings) && data.ratings.length) {
           classRatings = data.ratings;
           toggleWrap.hidden = false;
+          toggle.checked = true;
+          draw();
         }
       }).catch(function () {
         statsBody.innerHTML = "";
         statsBody.appendChild(el("p", "note", "全班統計暫時無法載入。"));
+        statsBody.appendChild(btn("重新載入", "ghost", function () {
+          statsBody.innerHTML = "";
+          statsBody.appendChild(el("p", "note", "讀取中…"));
+          load();
+        }));
       });
     }
+    if (C.ENDPOINT) load();
   }
 
   function renderStats(parent, counts) {

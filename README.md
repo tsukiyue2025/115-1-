@@ -14,7 +14,8 @@
 | `js/scenes.js` | **三章劇情**：每則通知、訊息、旁白、心聲與選擇的後果，都寫在這裡 |
 | `js/story.js` | 手機以外的文字：開場、章名、六個選擇在結尾統計中的名稱、量尺、正念練習、求助資源 |
 | `js/phone.js` | 模擬手機的元件（鎖定畫面、聊天、貼文、表單、調暗層等），一般不需要改 |
-| `js/config.js` | 設定：Apps Script 網址、是否記錄 B 評分、是否顯示旁觀者的話、正念素材 |
+| `js/config.js` | 設定：Apps Script 網址、是否記錄 B 評分、是否顯示旁觀者的話、正念素材、背景音樂檔 |
+| `js/music.js` | 背景音樂（預設關閉，由瀏覽器合成；可改用自己的音檔） |
 | `js/app.js` | 整體流程（量尺 → 三章 → 正念 → 結尾）與資料送出 |
 | `apps-script/Code.gs` | 貼到 Google Apps Script 的資料端程式 |
 
@@ -61,4 +62,4 @@
 - [ ] 決定正念素材（`js/config.js` 的 `MINDFULNESS_AUDIO` 或 `MINDFULNESS_YOUTUBE_ID`；使用前確認授權）
 - [ ] 手機與電腦各試玩一次，總長約 13–15 分鐘
 
-改劇情文字時：在 `js/scenes.js` 搜尋要改的句子直接改。改完任何 `js/` 或 `css/` 檔案後，把 `index.html` 裡所有 `?v=3` 改成下一個數字（例如 `?v=4`），玩家的瀏覽器才不會沿用舊檔案。改選項文字時，`js/scenes.js`（手機裡的按鈕）與 `js/story.js` 的 `dilemmas`（結尾統計的名稱）兩處要一起改。
+改劇情文字時：在 `js/scenes.js` 搜尋要改的句子直接改。改完任何 `js/` 或 `css/` 檔案後，把 `index.html` 裡所有 `?v=4` 改成下一個數字（例如 `?v=5`），玩家的瀏覽器才不會沿用舊檔案。改選項文字時，`js/scenes.js`（手機裡的按鈕）與 `js/story.js` 的 `dilemmas`（結尾統計的名稱）兩處要一起改。

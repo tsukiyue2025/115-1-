@@ -294,7 +294,7 @@ body.phone-mode main { display: none; }
     display: flex; align-items: center; height: 56px; padding: 0 16px;
     background: var(--bg); border-top: 1px solid var(--line); font-size: 13px; color: var(--muted);
   }
-  body.phone-mode .pill.exit { bottom: 8px; }
+  body.phone-mode .pill.exit, body.phone-mode .pill.music { bottom: 8px; }
 }
 
 /* 手機模式時，外圍也暗下來（像在暗房裡看手機） */
@@ -302,7 +302,7 @@ body.phone-mode { background: #0a0b0e; transition: background .6s; }
 body.phone-mode .bar { background: #0a0b0e; border-bottom-color: #1c1f25; }
 body.phone-mode .chapter { color: #7d838d; }
 body.phone-mode .phone { box-shadow: 0 0 0 1px #1d2026, 0 30px 80px rgba(0, 0, 0, .6); }
-body.phone-mode .pill.exit { background: #1a1d22; border-color: #2c3038; color: #c6cad1; }
+body.phone-mode .pill.exit, body.phone-mode .pill.music { background: #1a1d22; border-color: #2c3038; color: #c6cad1; }
 @media (max-width: 600px) {
   body.phone-mode .strip { background: #0a0b0e; border-top-color: #1c1f25; color: #7d838d; }
 }
