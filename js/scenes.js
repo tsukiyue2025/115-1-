@@ -264,10 +264,12 @@
       await h.date("12月10日");
       await h.note("去派出所那天，家人陪你一起去。回程的路上，你們都沒說話。");
     }
+    // ④B：性影像處理中心以「影像中的人是申訴人本人」為前提；被宣稱是你、但影片裡不是你，可能不在受理範圍
     if (c.c4 === "B") {
       await h.date("12月11日");
-      await h.item({ app: "電話", title: "社工", body: "「這不是你的錯。下架的部分我們先處理，你不需要一個人整理這些。」", when: "通話 6 分鐘" });
-      if (c.c2 === "B") await h.note("社工打來時，家人坐在你旁邊。");
+      await h.item({ app: "電話", title: "性影像處理中心", body: "「我們要先確認影片裡的人是你本人，才能請平台下架。這支影片……可能不在我們能處理的範圍。」", when: "通話 8 分鐘" });
+      await h.note("對方說了好幾次「很抱歉」，建議你去報案，也可以自己向平台檢舉。");
+      if (c.c2 === "B") await h.note("電話打來時，家人坐在你旁邊。");
     }
     if (c.c3 === "A") {
       await h.date("12月12日");
@@ -283,8 +285,11 @@
       await h.note("之後就沒有消息。");
     }
     if (c.c4 === "B") {
-      await h.date("12月18日");
-      await h.item({ app: "通知", title: "申訴處理進度", body: "一個平台已移除影片；另一個平台位於國外，仍在處理中。" });
+      await h.date("12月14日");
+      await h.item({ app: "動態", title: "檢舉已送出", body: "你檢舉了一則貼文：散布不實的性相關內容。我們會盡快審查。" });
+      await h.date("12月16日");
+      await h.item({ app: "動態", title: "檢舉結果", body: "經審查，這則內容未違反社群守則。" });
+      await h.note("你又檢舉了一次。這次沒有收到回覆。");
     }
     if (c.c4 === "C") await h.note("沒有人去處理那支影片。你偶爾還是會點開「動態」看留言。");
     if (c.c3 === "A" && c.c4 === "C") {
@@ -295,11 +300,10 @@
     if (c.c2 === "A") await h.note("你從另一個人口中聽到，那位朋友曾跟別人提起你「最近遇到一些麻煩」。");
     await P.cont("繼續");
 
-    P.feedSet({ phase: 2, unseen: 0, removed: c.c4 === "B" });
-    if (c.c4 === "B") s.flags.exposure -= 1;
+    P.feedSet({ phase: 2, unseen: 0, removed: false });
     await P.off();
     var calm = ["三週過去了。", "留言慢慢變少，你開始能睡完一整晚。"];
-    if (c.c4 === "B") calm.push("原本那篇貼文已經不見了。");
+    if (c.c4 === "B") calm.push("那篇貼文還在，只是很少有人再去看。");
     await P.narr(calm);
 
     // 影片又出現了（所有人）
@@ -314,7 +318,8 @@
     if (c.c3 === "A") await P.narr(["你付過錢，影片還是出現了。"]);
     await P.thought("又開始了。");
 
-    if (c.c4 === "C") {
+    // 沒有報案的人（④B 被建議去報案、④C 先不處理）在這裡多一次機會
+    if (c.c4 === "B" || c.c4 === "C") {
       var late = await P.choose("要不要現在去報案？", [
         { v: true, label: "現在去報案" },
         { v: false, label: "先不要" }

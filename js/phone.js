@@ -594,6 +594,7 @@
     f.innerHTML = "";
     f.appendChild(el("p", "fm-done", "✓"));
     f.appendChild(el("p", "fm-done-t", "已收到你的申訴。"));
+    f.appendChild(el("p", "fm-note", "專人將於 24 小時內與你聯繫。"));
     await sleep(600);
     mark();
     return picked;
